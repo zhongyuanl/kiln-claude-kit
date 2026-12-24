@@ -147,11 +147,11 @@ jobs:
             RUST_LIB_SRC="$RUST_SRC" olddefconfig
           echo "=== VERIFIED KSU/SUSFS/RUST CONFIG ==="
           grep -E "^CONFIG_(KSU|KPM|RUST|LOCALVERSION)" out/.config || true
-          # Fail-fast smoke compile of drivers/kernelsu before full Image build
+          # Fail-fast smoke compile of security/selinux (generates flask.h) + drivers/kernelsu, then full Image
           make -j"$(nproc)" O=out ARCH=arm64 CC=clang LD=ld.lld LLVM=1 \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             KBUILD_BUILD_USER=kiln KBUILD_BUILD_HOST=kiln \
-            RUST_LIB_SRC="$RUST_SRC" prepare headers_install drivers/kernelsu/
+            RUST_LIB_SRC="$RUST_SRC" prepare headers_install security/selinux/ drivers/kernelsu/
           make -j"$(nproc)" O=out ARCH=arm64 CC=clang LD=ld.lld LLVM=1 \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             KBUILD_BUILD_USER=kiln KBUILD_BUILD_HOST=kiln \
