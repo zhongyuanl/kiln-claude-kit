@@ -46,22 +46,21 @@ jobs:
       - name: Fetch Android prebuilt clang r563880c & Rust 1.88.0
         run: |
           set -euo pipefail
-          # Check which AOSP branch has clang-r563880c
-          BRANCH="main-kernel-2026"
-          if ! git ls-remote --heads https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 "$BRANCH" | grep -q .; then
-            BRANCH="main"
-          fi
-          echo "Using AOSP clang branch: $BRANCH"
-          git clone --depth=1 --branch "$BRANCH" --filter=blob:none --sparse \
+          # Prefer exact r563880c (matches Kiln BUILDING.txt), else pick latest r584948c / r5*
+          git clone --depth=1 --branch main-kernel-2026 --filter=blob:none --sparse \
             https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 "$HOME/tc/clang-repo"
           cd "$HOME/tc/clang-repo"
-          git sparse-checkout set clang-r563880c
-          CLANG_DIR="$HOME/tc/clang-repo/clang-r563880c"
-          if [ ! -x "$CLANG_DIR/bin/clang" ]; then
-            echo "Fallback: checking available clang-r56* directories"
-            git ls-tree --name-only -d HEAD | grep -E "^clang-r5[4-9]" || true
-            exit 1
+          if git ls-tree --name-only -d HEAD | grep -qx "clang-r563880c"; then
+            CLANG_NAME="clang-r563880c"
+          elif git ls-tree --name-only -d HEAD | grep -qx "clang-r584948c"; then
+            CLANG_NAME="clang-r584948c"
+          else
+            CLANG_NAME="$(git ls-tree --name-only -d HEAD | grep -E '^clang-r[0-9]+[a-z]?$' | sort -V | tail -n 1)"
           fi
+          echo "Selected Android clang: $CLANG_NAME"
+          git sparse-checkout set "$CLANG_NAME"
+          CLANG_DIR="$HOME/tc/clang-repo/$CLANG_NAME"
+          test -x "$CLANG_DIR/bin/clang"
           "$CLANG_DIR/bin/clang" --version | head -n 2
           curl -fsSL "https://sh.rustup.rs" | sh -s -- -y --default-toolchain 1.88.0 --profile minimal --component rust-src
           echo "$CLANG_DIR/bin" >> "$GITHUB_PATH"
@@ -93,7 +92,13 @@ jobs:
           cp -r ../susfs4ksu/kernel_patches/fs/* fs/
           cp -r ../susfs4ksu/kernel_patches/include/* include/
           if [ -f ../susfs4ksu/kernel_patches/50_add_susfs_in_gki-android16-6.12.patch ]; then
+            echo "Applying SuSFS patch..."
             patch -p1 --forward --batch < ../susfs4ksu/kernel_patches/50_add_susfs_in_gki-android16-6.12.patch || true
+            REJ_COUNT="$(find . -name '*.rej' | wc -l)"
+            echo "Patch reject count: $REJ_COUNT"
+            if [ "$REJ_COUNT" -gt 0 ]; then
+              find . -name '*.rej' -exec head -n 20 {} +
+            fi
           fi
 
       - name: Configure & compile ARM64 Image
