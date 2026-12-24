@@ -107,6 +107,17 @@ jobs:
           print("Patched lsm_hook.c for Linux 6.8+ struct lsm_id")
           PY
 
+          # Fix preinit runner KSU_KERNEL_DIR relative path bug with O=out
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("drivers/kernelsu/Makefile")
+          src = p.read_text()
+          src = src.replace("$(KSU_KERNEL_DIR)/preinit/", "$(srctree)/drivers/kernelsu/preinit/")
+          src = src.replace("$(KSU_KERNEL_DIR)/include", "$(srctree)/drivers/kernelsu/include")
+          p.write_text(src)
+          print("Patched drivers/kernelsu/Makefile to use $(srctree)/drivers/kernelsu")
+          PY
+
           # Verify runner.c exists directly inside drivers/kernelsu/preinit/runner/
           ls -la drivers/kernelsu/preinit/runner/runner.c
 
@@ -136,6 +147,11 @@ jobs:
             RUST_LIB_SRC="$RUST_SRC" olddefconfig
           echo "=== VERIFIED KSU/SUSFS/RUST CONFIG ==="
           grep -E "^CONFIG_(KSU|KPM|RUST|LOCALVERSION)" out/.config || true
+          # Fail-fast smoke compile of drivers/kernelsu before full Image build
+          make -j"$(nproc)" O=out ARCH=arm64 CC=clang LD=ld.lld LLVM=1 \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            KBUILD_BUILD_USER=kiln KBUILD_BUILD_HOST=kiln \
+            RUST_LIB_SRC="$RUST_SRC" prepare headers_install drivers/kernelsu/
           make -j"$(nproc)" O=out ARCH=arm64 CC=clang LD=ld.lld LLVM=1 \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             KBUILD_BUILD_USER=kiln KBUILD_BUILD_HOST=kiln \
