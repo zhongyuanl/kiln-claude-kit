@@ -1,0 +1,134 @@
+name: Build Clean Kernel (Kiln 6.12.81 + SukiSU Nova + SuSFS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      kiln_kernel_commit:
+        description: LineageOS android_kernel_virt_virtio commit (Kiln Android 16)
+        required: false
+        default: 4f6bf47200d9cf735e65cad80823295d2141982c
+      sukisu_ref:
+        description: SukiSU Nova git branch or tag (builtin includes SuSFS Kconfig)
+        required: false
+        default: builtin
+      susfs_branch:
+        description: simonpunk/susfs4ksu branch
+        required: false
+        default: gki-android16-6.12
+      publish_release:
+        description: Publish kernel Image as a GitHub Release
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Maximize free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Checkout kit
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            ca-certificates curl git make bc bison flex cpio kmod python3 perl \
+            libelf-dev libdw-dev libssl-dev dwarves xz-utils zstd patch clang lld llvm
+
+      - name: Fetch Android prebuilt clang r563880c & Rust 1.88.0
+        run: |
+          set -euo pipefail
+          # Check which AOSP branch has clang-r563880c
+          BRANCH="main-kernel-2026"
+          if ! git ls-remote --heads https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 "$BRANCH" | grep -q .; then
+            BRANCH="main"
+          fi
+          echo "Using AOSP clang branch: $BRANCH"
+          git clone --depth=1 --branch "$BRANCH" --filter=blob:none --sparse \
+            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 "$HOME/tc/clang-repo"
+          cd "$HOME/tc/clang-repo"
+          git sparse-checkout set clang-r563880c
+          CLANG_DIR="$HOME/tc/clang-repo/clang-r563880c"
+          if [ ! -x "$CLANG_DIR/bin/clang" ]; then
+            echo "Fallback: checking available clang-r56* directories"
+            git ls-tree --name-only -d HEAD | grep -E "^clang-r5[4-9]" || true
+            exit 1
+          fi
+          "$CLANG_DIR/bin/clang" --version | head -n 2
+          curl -fsSL "https://sh.rustup.rs" | sh -s -- -y --default-toolchain 1.88.0 --profile minimal --component rust-src
+          echo "$CLANG_DIR/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Checkout LineageOS android_kernel_virt_virtio
+        run: |
+          set -euo pipefail
+          git init kernel-src
+          cd kernel-src
+          git remote add origin https://github.com/LineageOS/android_kernel_virt_virtio.git
+          git fetch --depth 1 origin "${{ inputs.kiln_kernel_commit }}"
+          git checkout FETCH_HEAD
+
+      - name: Integrate SukiSU Nova (builtin) & SuSFS patches
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "${{ inputs.sukisu_ref }}" \
+            https://github.com/SukiSU-Nova/SukiSU-Nova.git sukisu-nova
+          git clone --depth 1 --branch "${{ inputs.susfs_branch }}" \
+            https://gitlab.com/simonpunk/susfs4ksu.git susfs4ksu
+
+          cd kernel-src
+          ln -sfn "$(cd ../sukisu-nova/kernel && pwd)" KernelSU
+          ln -sfn "../KernelSU" drivers/kernelsu
+          grep -q 'drivers/kernelsu' drivers/Makefile || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
+          grep -q 'drivers/kernelsu/Kconfig' drivers/Kconfig || sed -i '/endmenu/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
+
+          cp -r ../susfs4ksu/kernel_patches/fs/* fs/
+          cp -r ../susfs4ksu/kernel_patches/include/* include/
+          if [ -f ../susfs4ksu/kernel_patches/50_add_susfs_in_gki-android16-6.12.patch ]; then
+            patch -p1 --forward --batch < ../susfs4ksu/kernel_patches/50_add_susfs_in_gki-android16-6.12.patch || true
+          fi
+
+      - name: Configure & compile ARM64 Image
+        run: |
+          set -euo pipefail
+          cd kernel-src
+          mkdir -p out
+          cp ../kernel/base-android16-6.12.81.config out/.config
+          cat ../kernel/susfs-nova.config >> out/.config
+          RUST_SRC="$(rustc --print sysroot)/lib/rustlib/src/rust/library"
+          make -j"$(nproc)" O=out ARCH=arm64 CC=clang LD=ld.lld LLVM=1 \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            KBUILD_BUILD_USER=kiln KBUILD_BUILD_HOST=kiln \
+            RUST_LIB_SRC="$RUST_SRC" olddefconfig
+          echo "=== VERIFIED KSU/SUSFS/RUST CONFIG ==="
+          grep -E "^CONFIG_(KSU|KPM|RUST|LOCALVERSION)" out/.config || true
+          make -j"$(nproc)" O=out ARCH=arm64 CC=clang LD=ld.lld LLVM=1 \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            KBUILD_BUILD_USER=kiln KBUILD_BUILD_HOST=kiln \
+            RUST_LIB_SRC="$RUST_SRC" Image
+          mkdir -p ../dist
+          cp out/arch/arm64/boot/Image ../dist/Kiln-Android16-SukiSU-Nova-SuSFS.Image
+          cd ../dist
+          sha256sum Kiln-Android16-SukiSU-Nova-SuSFS.Image > Kiln-Android16-SukiSU-Nova-SuSFS.Image.sha256
+          ls -lh
+
+      - name: Upload kernel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiln-nova-susfs-kernel
+          path: dist/*
+
+      - name: Publish Release (optional)
+        if: ${{ inputs.publish_release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: kernel-6.12.81-nova-${{ inputs.sukisu_ref }}
+          files: dist/*

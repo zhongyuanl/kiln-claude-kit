@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kiln 虚拟手机小白使用说明（Mac M 芯片版）</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --ink: #17202a;
+      --muted: #5b6775;
+      --line: #e3e8ef;
+      --accent: #0b6ef3;
+      --accent-soft: #ebf3ff;
+      --warn-bg: #fff5f5;
+      --warn-line: #f5b5b5;
+      --warn-ink: #b42318;
+      --ok-bg: #f0fbf4;
+      --ok-ink: #0f7a3d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    h1 { font-size: 26px; margin: 0 0 8px; }
+    .sub { color: var(--muted); margin: 0 0 22px; font-size: 14px; }
+    .alert {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-line);
+      color: var(--warn-ink);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      font-size: 14px;
+    }
+    .alert strong { display: block; font-size: 15px; margin-bottom: 4px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      font-size: 17px;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 13px;
+      flex: none;
+    }
+    ul, ol { margin: 6px 0 0; padding-left: 20px; }
+    li { margin: 6px 0; font-size: 14px; }
+    code {
+      background: #eef2f6;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .tip {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .foot { color: var(--muted); font-size: 12.5px; margin-top: 18px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Kiln 虚拟手机 · 小白使用说明</h1>
+    <p class="sub">方案 A 纯开源拆解版 · 仅支持 Apple Silicon（M1 / M2 / M3 / M4）芯片 Mac · 独立运行，不捆绑任何第三方 2 GB 大包</p>
+
+    <div class="alert">
+      <strong>开始前牢记这 2 条铁律</strong>
+      ① <b>千万不要点 Kiln 软件里的「更新 / Update Android」</b>——官方原版没有隐身内核，一更新就会失效（脚本已帮你自动关掉更新提示）。<br />
+      ② <b>登录正式 Claude 账号前，务必先把电脑代理切到干净的住宅 / 家宽 IP</b>——不要用机房 IP 登重要账号。
+    </div>
+
+    <div class="card">
+      <h2><span class="badge">1</span>第一次怎么装？（只做 1 次）</h2>
+      <ol>
+        <li>确保电脑是 M 芯片 Mac，硬盘剩余空间至少 <b>8 GB</b>，并且已经打开你的代理软件。</li>
+        <li>双击运行本文件夹里的 <code>一键部署虚拟手机.command</code>。</li>
+        <li>脚本会自动完成：检查芯片 → 找代理 → 从各官方开源仓库下载组件并校验 → 安装 Kiln → 建好叫 <code>ClaudePhone</code> 的虚拟手机 → 把 3 个开源模块放进手机下载目录。</li>
+        <li>中途会弹出一个「恢复窗口」，点一下确认刷入 Google Play 服务即可。</li>
+      </ol>
+      <div class="tip">如果提示「无法打开，因为来自身份不明的开发者」，右键该文件 → 点「打开」→ 再点「打开」即可。</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="badge">2</span>装好后怎么初始化？</h2>
+      <ol>
+        <li>在虚拟手机里打开 <b>SukiSU Nova</b> → 点底部「模块」→ 右下角「安装」，依次选中 <code>Download/KilnClaudeKit</code> 里的 3 个压缩包。</li>
+        <li>全部装完后关机，双击 <code>启动虚拟手机.command</code> 重新打开一次。</li>
+        <li>打开 <b>Google Play 商店</b>登录一个测试账号，然后直接从商店安装官方 <b>Claude</b>。</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2><span class="badge">3</span>平时怎么开？验证突然失效怎么办？</h2>
+      <table>
+        <thead>
+          <tr><th>场景</th><th>你该怎么做</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>平时打开虚拟手机</td>
+            <td>直接双击 <code>启动虚拟手机.command</code>（会自动接好代理，比直接开控制台稳）。</td>
+          </tr>
+          <tr>
+            <td>哪天 Play Integrity 全红 / Claude 提示无法验证</td>
+            <td>双击 <code>刷新验证.command</code>：按提示先在手机里点一下 <b>Integrity Box</b> 左边的 <code>▶</code> 按钮，等看到成功提示后回电脑按回车，脚本会自动帮你干净冷重启。</td>
+          </tr>
+          <tr>
+            <td>看到「有新版 Kiln 可更新」</td>
+            <td>直接忽略 / 关掉弹窗，<b>千万别更新</b>。</td>
+          </tr>
+          <tr>
+            <td>只看到中间那个绿勾（<code>MEETS_DEVICE_INTEGRITY</code>）</td>
+            <td>这是正常现象！目前 Claude 只要过这一关就能通过验证，不一定非要三个全绿。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2><span class="badge">4</span>为什么不直接用网友的 2 GB 现成包？</h2>
+      <ul>
+        <li><b>更干净安全</b>：拆开后完全剔除了网友包里夹带的陌生软件（如不明辅助工具），每个组件都能看到官方开源出处。</li>
+        <li><b>不受制于人</b>：以后官方 Kiln 或开源模块更新，只需改 <code>scripts/manifest.json</code> 里的版本号即可跟上。</li>
+        <li><b>更好传播</b>：不用发 2 GB 大文件，只需发几十 KB 的脚本压缩包，小白双击就会自动从官方下载。</li>
+      </ul>
+    </div>
+
+    <p class="foot">仅用于个人合规环境测试与学习。所有组件版权归各上游开源项目所有，详见 <code>README.md</code>。</p>
+  </div>
+</body>
+</html>

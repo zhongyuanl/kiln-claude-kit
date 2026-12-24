@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "updated": "2026-12-23",
+  "target": "macOS-arm64",
+  "instance_name": "ClaudePhone",
+  "components": {
+    "kiln_dmg": {
+      "label": "官方原版 Kiln v0.3.3",
+      "filename": "Kiln-0.3.3.dmg",
+      "url": "https://github.com/NKS1608/kiln-android-emulator/releases/download/v0.3.3/Kiln-0.3.3.dmg",
+      "size": 1131759420,
+      "sha256": "534badd754b7a4f7b2e90d5fe90ff86d9e8acb16d7071489014c141a5505254",
+      "license": "Proprietary launcher + GPL-2.0 QEMU/kernel modules",
+      "source": "https://github.com/NKS1608/kiln-android-emulator"
+    },
+    "mindthegapps": {
+      "label": "MindTheGapps Android 16 ARM64 (Google Play 服务)",
+      "filename": "MindTheGapps-16.0.0-arm64-20261023_034858.zip",
+      "url": "https://github.com/MindTheGapps/16.0.0-arm64/releases/download/MindTheGapps-16.0.0-arm64-20261023_034858/MindTheGapps-16.0.0-arm64-20261023_034858.zip",
+      "size": 523923293,
+      "sha256": "",
+      "sha256_url": "https://github.com/MindTheGapps/16.0.0-arm64/releases/download/MindTheGapps-16.0.0-arm64-20261023_034858/MindTheGapps-16.0.0-arm64-20261023_034858.zip.sha256sum",
+      "license": "Google apps redistribution / MindTheGapps",
+      "source": "https://github.com/MindTheGapps/16.0.0-arm64"
+    },
+    "sukisu_nova_apk": {
+      "label": "SukiSU Nova v3.0.0 管理器",
+      "filename": "SukiSU_Nova_v3.0.0_35000-arm64-v8a-release.apk",
+      "url": "https://github.com/SukiSU-Nova/SukiSU-Nova/releases/download/v3.0.0/SukiSU_Nova_v3.0.0_35000-arm64-v8a-release.apk",
+      "size": 12016450,
+      "sha256": "",
+      "license": "GPL-3.0",
+      "source": "https://github.com/SukiSU-Nova/SukiSU-Nova"
+    },
+    "susfs_module": {
+      "label": "SuSFS4KSU 辅助模块 v1.5.2+_R28",
+      "filename": "ksu_module_susfs_1.5.2+.zip",
+      "url": "https://github.com/sidex15/susfs4ksu-module/releases/download/v1.5.2%2B_R28/ksu_module_susfs_1.5.2%2B.zip",
+      "size": 911798,
+      "sha256": "",
+      "license": "GPL-3.0",
+      "source": "https://github.com/sidex15/susfs4ksu-module"
+    },
+    "integrity_box": {
+      "label": "Integrity Box v54 (Play Integrity 修复与密钥盒更新)",
+      "filename": "v54-Integrity-Box-18-12-2026.zip",
+      "url": "https://github.com/MeowDump/Integrity-Box/releases/download/v54/v54-Integrity-Box-18-12-2026.zip",
+      "size": 4496287,
+      "sha256": "",
+      "license": "Open-source module",
+      "source": "https://github.com/MeowDump/Integrity-Box"
+    },
+    "vector_xposed": {
+      "label": "Vector v2.2 (Xposed/ART Hook 框架)",
+      "filename": "Vector-v2.2-3080-Release.zip",
+      "url": "https://github.com/JingMatrix/Vector/releases/download/v2.2/Vector-v2.2-3080-Release.zip",
+      "size": 9316843,
+      "sha256": "",
+      "license": "GPL-3.0",
+      "source": "https://github.com/JingMatrix/Vector"
+    }
+  },
+  "clean_kernel": {
+    "label": "开源自编 Kiln 6.12.81 + SukiSU Nova + SuSFS 内核",
+    "filename": "Kiln-Android16-SukiSU-Nova-SuSFS.Image",
+    "release_url": "",
+    "note": "通过本仓库 .github/workflows/build-kernel.yml 自动构建后填入 release_url，或运行脚本时用 --kernel <路径> 指定。"
+  }
+}

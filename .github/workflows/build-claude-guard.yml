@@ -1,0 +1,89 @@
+name: Build Claude Guard Open APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish APK as a GitHub Release
+        type: boolean
+        default: true
+  push:
+    paths:
+      - 'modules/claude-guard/**'
+      - '.github/workflows/build-claude-guard.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout kit
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build & sign ClaudeGuardOpen-v1.0.0.apk
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT_DIR="$(ls -d "$SDK_ROOT/build-tools/"* | sort -V | tail -n 1)"
+          PLAT_JAR="$(ls "$SDK_ROOT/platforms/"android-3*/android.jar | sort -V | tail -n 1)"
+          echo "Using build-tools: $BT_DIR"
+          echo "Using platform: $PLAT_JAR"
+
+          mkdir -p build/classes build/gen build/apk dist
+          curl -fsSL "https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar" -o build/xposed-api-82.jar
+
+          "$BT_DIR/aapt2" compile --dir modules/claude-guard/res -o build/res.zip
+          "$BT_DIR/aapt2" link -o build/unsigned.apk \
+            -I "$PLAT_JAR" \
+            --manifest modules/claude-guard/AndroidManifest.xml \
+            --java build/gen \
+            -A modules/claude-guard/assets \
+            build/res.zip
+
+          javac --release 11 \
+            -cp "$PLAT_JAR:build/xposed-api-82.jar" \
+            -d build/classes \
+            $(find modules/claude-guard/src build/gen -name '*.java')
+
+          "$BT_DIR/d8" --lib "$PLAT_JAR" --classpath build/xposed-api-82.jar \
+            --output build/apk \
+            $(find build/classes -name '*.class')
+
+          cp build/unsigned.apk build/with-dex.apk
+          (cd build/apk && zip -u ../with-dex.apk classes.dex)
+          "$BT_DIR/zipalign" -f 4 build/with-dex.apk build/aligned.apk
+
+          keytool -genkeypair -v -keystore build/debug.keystore \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=KilnClaudeKit,O=OpenSource,C=US" >/dev/null 2>&1
+
+          "$BT_DIR/apksigner" sign \
+            --ks build/debug.keystore --ks-pass pass:android --key-pass pass:android \
+            --out dist/ClaudeGuardOpen-v1.0.0.apk build/aligned.apk
+
+          cd dist
+          sha256sum ClaudeGuardOpen-v1.0.0.apk > ClaudeGuardOpen-v1.0.0.apk.sha256
+          ls -lh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: claude-guard-open-apk
+          path: dist/*
+
+      - name: Publish Release (optional)
+        if: ${{ github.event_name == 'push' || inputs.publish_release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: claude-guard-open-v1.0.0
+          files: dist/*
