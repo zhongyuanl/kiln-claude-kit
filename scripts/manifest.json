@@ -58,6 +58,15 @@
       "sha256": "",
       "license": "GPL-3.0",
       "source": "https://github.com/JingMatrix/Vector"
+    },
+    "claude_guard_open": {
+      "label": "Claude Guard Open v1.0.0 (零联网开源路径隐藏模块)",
+      "filename": "ClaudeGuardOpen-v1.0.0.apk",
+      "url": "https://github.com/zhongyuanl/kiln-claude-kit/releases/download/claude-guard-open-v1.0.0/ClaudeGuardOpen-v1.0.0.apk",
+      "size": 12779,
+      "sha256": "18c8863ed470553c75053412d599d60224eee15194588d128356e967b409ddea",
+      "license": "MIT",
+      "source": "https://github.com/zhongyuanl/kiln-claude-kit"
     }
   },
   "clean_kernel": {

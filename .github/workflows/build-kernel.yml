@@ -84,10 +84,31 @@ jobs:
             https://gitlab.com/simonpunk/susfs4ksu.git susfs4ksu
 
           cd kernel-src
-          ln -sfn "$(cd ../sukisu-nova/kernel && pwd)" KernelSU
-          ln -sfn "../KernelSU" drivers/kernelsu
+          rm -rf KernelSU drivers/kernelsu
+          cp -a ../sukisu-nova/kernel drivers/kernelsu
           grep -q 'drivers/kernelsu' drivers/Makefile || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
           grep -q 'drivers/kernelsu/Kconfig' drivers/Kconfig || sed -i '/endmenu/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
+
+          # Fix Linux 6.8+ security_add_hooks() requiring const struct lsm_id* instead of const char*
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("drivers/kernelsu/hook/lsm_hook.c")
+          src = p.read_text()
+          old = '#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0)\n    security_add_hooks(ksu_hooks, ARRAY_SIZE(ksu_hooks), "ksu");'
+          new = (
+              '#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 8, 0)\n'
+              '    static const struct lsm_id ksu_lsmid = { .name = "ksu", .id = 912 };\n'
+              '    security_add_hooks(ksu_hooks, ARRAY_SIZE(ksu_hooks), &ksu_lsmid);\n'
+              '#elif LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0)\n'
+              '    security_add_hooks(ksu_hooks, ARRAY_SIZE(ksu_hooks), "ksu");'
+          )
+          assert old in src, "Expected security_add_hooks block not found in lsm_hook.c"
+          p.write_text(src.replace(old, new, 1))
+          print("Patched lsm_hook.c for Linux 6.8+ struct lsm_id")
+          PY
+
+          # Verify runner.c exists directly inside drivers/kernelsu/preinit/runner/
+          ls -la drivers/kernelsu/preinit/runner/runner.c
 
           cp -r ../susfs4ksu/kernel_patches/fs/* fs/
           cp -r ../susfs4ksu/kernel_patches/include/* include/
